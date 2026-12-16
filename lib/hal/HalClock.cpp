@@ -215,10 +215,8 @@ bool HalClock::writeDateTimeToRTC(uint16_t year, uint8_t month, uint8_t day, uin
   return true;
 }
 
-bool HalClock::syncFromNTP() {
+bool HalClock::writeSystemTimeToRTC() {
   if (!_available) return false;
-
-  if (!syncSystemTimeFromNTP()) return false;
 
   time_t now = time(nullptr);
   struct tm timeinfo;
@@ -228,6 +226,10 @@ bool HalClock::syncFromNTP() {
   const uint8_t month = static_cast<uint8_t>(timeinfo.tm_mon + 1);
   const uint8_t day = static_cast<uint8_t>(timeinfo.tm_mday);
   const uint8_t weekday = static_cast<uint8_t>(timeinfo.tm_wday + 1);
+  if (!isValidDate(year, month, day)) {
+    LOG_ERR("CLK", "System clock out of RTC range after NTP, RTC left unchanged");
+    return false;
+  }
   if (!writeDateTimeToRTC(year, month, day, weekday, timeinfo.tm_hour, timeinfo.tm_min, timeinfo.tm_sec)) {
     return false;
   }
@@ -237,7 +239,14 @@ bool HalClock::syncFromNTP() {
   return true;
 }
 
-bool HalClock::syncSystemTimeFromNTP() {
+bool HalClock::syncFromNTP() {
+  if (!_available) return false;
+
+  if (!syncNtpOnly()) return false;
+  return writeSystemTimeToRTC();
+}
+
+bool HalClock::syncNtpOnly() {
   if (WiFi.status() != WL_CONNECTED) {
     LOG_ERR("CLK", "WiFi not connected, cannot sync NTP");
     return false;
@@ -245,6 +254,16 @@ bool HalClock::syncSystemTimeFromNTP() {
 
   LOG_INF("CLK", "Starting NTP sync...");
   return trustedtime::syncNow(5000);
+}
+
+bool HalClock::syncSystemTimeFromNTP() {
+  if (!syncNtpOnly()) return false;
+  // The status bar date and dated reading spans read the RTC, not the system clock, so a
+  // sync that only set the system clock left them on the RTC's stale day after a long
+  // sleep. Carry every successful sync into the RTC. A failed write is logged and does
+  // not fail the sync: the system clock is still right for this boot.
+  if (_available) writeSystemTimeToRTC();
+  return true;
 }
 
 bool HalClock::getReadingDateTime(uint16_t& year, uint8_t& month, uint8_t& day, uint8_t& hour, uint8_t& minute,

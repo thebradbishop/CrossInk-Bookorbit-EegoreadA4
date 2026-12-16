@@ -5,6 +5,14 @@ records only its own additions. Each release states the CrossInk version it is b
 on; for everything inherited from upstream, see the
 [CrossInk changelog](https://github.com/uxjulia/CrossInk/blob/main/CHANGELOG.md).
 
+## [v2.0.0+bookorbit.3-a4] - 2026-12-16
+
+Based on CrossInk v2.0.0.
+
+### Fixed
+
+- The date no longer stays days behind after a long sleep on readers with a clock chip, such as the EEGO A4. Every BookOrbit sync (Sync on Wake, smart sync, manual sync and the Home sync), KOReader sync and stats upload now writes the time it fetches to the clock chip, not only to the system clock, so the status bar date and the reading stats recorded after the sync land on the right day. Until now only **Sync Date/Time Now** in Settings corrected it.
+
 ## [v2.0.0+bookorbit.2-a4] - 2026-11-28
 
 Based on CrossInk v2.0.0.

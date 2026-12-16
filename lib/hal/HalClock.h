@@ -97,15 +97,21 @@ class HalClock {
   bool formatCurrentDate(char* buf, size_t bufSize, uint8_t utcOffsetQuarterHoursBiased = 48,
                          DateFormat dateFormat = MONTH_DAY_YEAR_LONG, char numericSeparator = '/') const;
 
-  // Sets the system clock from NTP. Works with or without a DS3231: boards without one
+  // Sets the system clock from NTP. Works with or without an RTC: boards without one
   // have nothing else keeping wall-clock time, and their status-bar clock reads the
-  // system clock directly. Requires an active WiFi connection.
+  // system clock directly. On boards with an RTC the fetched time is also written to it,
+  // because the status bar and dated reading spans read the RTC there. Returns true when
+  // NTP set the system clock, even if the RTC write then failed (logged).
+  // Requires an active WiFi connection.
   bool syncSystemTimeFromNTP();
 
-  // Sets the system clock from NTP and writes it to the DS3231. Requires the RTC.
+  // Sets the system clock from NTP and writes it to the RTC. Requires the RTC, and
+  // fails when the RTC write fails.
   bool syncFromNTP();
 
  private:
+  bool syncNtpOnly();
+  bool writeSystemTimeToRTC();
   bool getDate(uint16_t& year, uint8_t& month, uint8_t& day, uint8_t& hour, uint8_t& minute) const;
   bool writeDateTimeToRTC(uint16_t year, uint8_t month, uint8_t day, uint8_t weekday, uint8_t hour, uint8_t minute,
                           uint8_t second);
